@@ -1,0 +1,2 @@
+# Shell scripts run on Android (Termux): keep Linux line endings
+*.sh text eol=lf

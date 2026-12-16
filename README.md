@@ -7,6 +7,23 @@ Sends a Telegram message to your phone when Star Cineplex opens tickets for *Ave
 - **Part 3: GitHub** ⛔ blocked: Star Cineplex's Cloudflare blocks GitHub's servers
   (HTTP 403, *"Sorry, you have been blocked"*). The checker works from a normal Bangladeshi connection.
 
+- **Part 4: Runs on your Android phone** (`phone/`): Termux + Chromium, your Telegram bot
+
+## On your Android phone
+
+1. Install **Termux** from F-Droid (f-droid.org/packages/com.termux) or its GitHub releases.
+2. Open Termux and paste:
+   ```
+   curl -fsSLO https://raw.githubusercontent.com/shoaib15-code/doomsday-ticket-alert/main/phone/setup.sh && bash setup.sh
+   ```
+   It installs Chromium, asks for your bot token (BotFather → /mybots → your bot → API Token),
+   and sends a ✅ test message.
+3. Start watching: `bash ~/watch.sh`. Leave Termux running.
+4. So Android doesn't stop it: **Settings → Apps → Termux → Battery → Unrestricted**.
+
+You get a "Watching…" message at start, a "Still watching" message once a day,
+a warning if the page can't load for 30 minutes, and 3 alerts when tickets open.
+
 ## On GitHub
 
 - The 5-minute schedule is **off** because of the block. The workflow only runs from **Actions → Check Doomsday tickets → Run workflow**.
