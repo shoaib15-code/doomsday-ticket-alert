@@ -1,10 +1,8 @@
 name: Check Doomsday tickets
 
+# The 5-minute schedule is OFF: Star Cineplex's Cloudflare blocks GitHub's servers
+# ("Sorry, you have been blocked", HTTP 403). Only the manual button is left.
 on:
-  schedule:
-    - cron: "*/5 * * * *"   # every 5 minutes (GitHub sometimes runs it a few minutes late)
-  push:
-    branches: [main]
   workflow_dispatch:         # "Run workflow" button in the Actions tab
     inputs:
       send_test:
