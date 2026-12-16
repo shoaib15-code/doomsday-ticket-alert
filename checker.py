@@ -12,6 +12,7 @@ After it alerts once, it writes state.json and stays quiet.
 Delete state.json to arm it again.
 """
 import json
+import os
 import re
 import sys
 from datetime import datetime, timedelta, timezone
@@ -41,9 +42,13 @@ def read_movie_page():
                    if route.request.resource_type in ("image", "media", "font")
                    else route.continue_())
 
-        page.goto(MOVIE_URL, wait_until="networkidle", timeout=60_000)
-        # The page has loaded properly once the title is there.
-        page.get_by_text(MOVIE_TITLE).first.wait_for(timeout=30_000)
+        response = None
+        try:
+            response = page.goto(MOVIE_URL, wait_until="networkidle", timeout=60_000)
+            # The page has loaded properly once the title is there.
+            page.get_by_text(MOVIE_TITLE).first.wait_for(timeout=30_000)
+        except Exception as err:
+            raise RuntimeError(describe_failure(page, response, err)) from None
         # Give the showtimes section time to show either the notice or prices.
         try:
             page.get_by_text(re.compile(f"{CLOSED_NOTICE}|৳", re.I)).first.wait_for(timeout=15_000)
@@ -53,6 +58,19 @@ def read_movie_page():
         text = page.inner_text("main")
         browser.close()
     return text
+
+
+def describe_failure(page, response, err):
+    """Say what the browser actually saw, so a failed run explains itself."""
+    def safe(get):
+        try:
+            return get()
+        except Exception:
+            return "?"
+    status = response.status if response else "no response"
+    text = safe(lambda: " ".join(page.inner_text("body").split())[:300])
+    return (f"Page didn't load properly ({err.__class__.__name__}): HTTP {status}, "
+            f"title {safe(page.title)!r}, url {page.url}, text: {text!r}")
 
 
 def signs_of_open_bookings(text):
@@ -86,8 +104,13 @@ def main():
     try:
         text = read_movie_page()
     except Exception as err:  # one slow load shouldn't count as a failure
-        print(f"First try failed ({err.__class__.__name__}), trying again...")
-        text = read_movie_page()
+        print(f"First try failed: {err}\nTrying again...")
+        try:
+            text = read_movie_page()
+        except Exception as err:
+            if os.environ.get("GITHUB_ACTIONS") == "true":
+                print(f"::error title=Check failed::{err}")  # shows on the run page
+            sys.exit(f"Check failed: {err}")
 
     reasons = signs_of_open_bookings(text)
     if not reasons:
