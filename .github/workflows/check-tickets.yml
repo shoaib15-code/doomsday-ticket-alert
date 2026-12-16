@@ -1,0 +1,56 @@
+name: Check Doomsday tickets
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"   # every 5 minutes (GitHub sometimes runs it a few minutes late)
+  push:
+    branches: [main]
+  workflow_dispatch:         # "Run workflow" button in the Actions tab
+    inputs:
+      send_test:
+        description: "Also send a test message to Telegram"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write            # lets the run save state.json after an alert
+
+concurrency:
+  group: ticket-check        # never run two checks at the same time
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Playwright
+        run: |
+          pip install -r requirements.txt
+          python -m playwright install --with-deps --only-shell chromium
+
+      - name: Send test message
+        if: github.event_name == 'workflow_dispatch' && inputs.send_test
+        run: python telegram_notify.py "✅ GitHub can reach your phone. Star Cineplex is checked about every 5 minutes."
+
+      - name: Check Star Cineplex
+        run: python checker.py
+
+      - name: Save state.json after an alert
+        run: |
+          if [ -n "$(git status --porcelain state.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add state.json
+            git commit -m "Tickets open: alert sent"
+            git push
+          fi
