@@ -4,11 +4,12 @@ Sends a Telegram message to your phone when Star Cineplex opens tickets for *Ave
 
 - **Part 1: Telegram bot** ✅
 - **Part 2: Ticket checker** ✅ (`checker.py`)
-- **Part 3: Runs on GitHub every 5 minutes** (`.github/workflows/check-tickets.yml`)
+- **Part 3: GitHub** ⛔ blocked: Star Cineplex's Cloudflare blocks GitHub's servers
+  (HTTP 403, *"Sorry, you have been blocked"*). The checker works from a normal Bangladeshi connection.
 
 ## On GitHub
 
-- The workflow runs every ~5 minutes, on every push, and from **Actions → Check Doomsday tickets → Run workflow**.
+- The 5-minute schedule is **off** because of the block. The workflow only runs from **Actions → Check Doomsday tickets → Run workflow**.
   Tick *"Also send a test message"* there to check that GitHub can reach your phone.
 - It needs two repository secrets (**Settings → Secrets and variables → Actions**):
   `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`, the same values as in your `.env`.
